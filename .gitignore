@@ -1,0 +1,7 @@
+node_modules/
+.env*
+.DS_Store
+# Personal data never belongs in this repository
+life-hub-backup-*.json
+seed*.json
+*.csv

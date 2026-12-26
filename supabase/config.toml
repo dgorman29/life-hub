@@ -1,0 +1,8 @@
+project_id = "life-hub"
+
+# Each function does its own check: hub-ask needs a hub member's login,
+# hub-reminder needs the schedule's secret.
+[functions.hub-ask]
+verify_jwt = false
+[functions.hub-reminder]
+verify_jwt = false

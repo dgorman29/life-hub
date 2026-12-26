@@ -1,0 +1,51 @@
+name: Set up Supabase
+
+# Started by hand. Creates or updates the hub's part of the Supabase project.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # saves the public notification key in site/config.js
+  actions: write # starts the site deploy afterwards
+
+concurrency:
+  group: setup
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Tables, access, keys and schedule
+        env:
+          HUB_LOGIN_EMAIL: ${{ secrets.HUB_LOGIN_EMAIL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          HUB_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: node supabase/setup/setup.mjs
+      # Saved before the functions deploy, so a failure there never loses the key
+      # that matches the one now stored in Supabase.
+      - name: Save the site settings
+        run: |
+          git diff --quiet site/config.js && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record public hub settings from setup" site/config.js
+          git push
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy functions
+        run: |
+          REF=$(sed -nE "s#.*supabaseUrl: 'https://([^.]+)\..*#\1#p" site/config.js)
+          supabase functions deploy hub-reminder hub-ask --no-verify-jwt --use-api --project-ref "$REF" --yes
+      - name: Update the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml
