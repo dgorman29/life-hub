@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,6 +11,9 @@ const repo = new URL('../', import.meta.url).pathname;
 async function run({ schemas = 'public, graphql_public', known = true, anthropic = '', times = 1 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'hub-')), calls = [], applied = [];
   for (const p of ['site/config.js', 'supabase']) cpSync(repo + p, join(dir, p), { recursive: true });
+  // Start as a new copy would, whatever setup has since recorded in the real file.
+  const file = join(dir, 'site/config.js');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/vapidPublicKey: '[^']*'/, "vapidPublicKey: ''").replace('guidance: true', 'guidance: false'));
   const server = http.createServer(async (req, res) => {
     let body = ''; for await (const c of req) body += c;
     body = body && JSON.parse(body); const path = req.url.split('/').slice(4).join('/'); calls.push({ method: req.method, path, body });
