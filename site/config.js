@@ -3,6 +3,6 @@
 window.HUB_CONFIG = {
   supabaseUrl: 'https://gcnkkdowaywisfbpipjd.supabase.co', // shared with the GTD dashboard
   supabaseKey: 'sb_publishable_NpZnNVO98V8vmHbBRZTLTg_uee8hVMa',
-  vapidPublicKey: '',    // enables phone reminders; see README
-  guidance: false        // true once the hub-ask function is deployed
+  vapidPublicKey: 'BHLSaN59A8UqCvPz4aKrAZRgdwdaP34e2N8XlMfVG3OSHptH0UQ8r5U3qorY6dQEBwLcykY9rr1btmDGXdmvGMc',    // enables phone reminders; see README
+  guidance: true        // true once the hub-ask function is deployed
 };
