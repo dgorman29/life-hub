@@ -9,7 +9,8 @@ self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || (u.href.indexOf(self.registration.scope) !== 0 && !/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))) return;
-  e.respondWith(fetch(e.request).then(function (r) { if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); } return r; })
+  // GitHub lets browsers reuse files for ten minutes; asking again keeps all parts on one version.
+  e.respondWith((u.origin === location.origin ? fetch(e.request, { cache: 'no-cache' }) : fetch(e.request)).then(function (r) { if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put(e.request, copy); }); } return r; })
     .catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (h) { return h || (e.request.mode === 'navigate' ? caches.match('./') : Response.error()); }); }));
 });
 self.addEventListener('push', function (e) {
