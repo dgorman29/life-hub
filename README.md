@@ -12,7 +12,7 @@ The code holds no personal information. Everything entered in the hub is stored 
    - `ANTHROPIC_API_KEY` (optional): turns on "Ask for guidance". Use is billed to that key.
 2. In **Settings > Pages**, set the source to **GitHub Actions**. On GitHub's free plan the repository must be public.
 3. In **Actions**, run **Set up Supabase**. It then deploys the site.
-4. Open the site, sign in, and choose **Account > Bring in a backup** to load a file saved with **Download a backup**.
+4. Open the site, sign in, and choose **Account > Bring in a file** to load a file saved with **Download a backup**.
 5. On an iPhone, tap Share > Add to Home Screen, open the hub from there, then **Account > Turn on reminders**.
 
 Setup can be run again at any time, for example after adding a secret. It does not delete or replace hub data.

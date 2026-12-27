@@ -108,14 +108,14 @@
     var installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent), sub = await pushSub();
     var msg = !cfg.vapidPublicKey ? 'Phone reminders are not set up yet.' : sub ? 'Weekday reminders are on for this device.' : ios && !installed ? 'To get reminders on this phone, first add the hub to your Home Screen: tap Share, then Add to Home Screen, and open it from there.' : !canPush ? 'This browser can\'t show reminders.' : 'Get a weekday morning reminder on this device. To-do titles can appear on your lock screen.';
     var offer = cfg.vapidPublicKey && canPush && !(ios && !installed);
-    var d = sheet('<h2>Account</h2><p id="ac-who" class="dim"></p><p id="ac-msg" role="status"></p><div class="row">' + (offer ? '<button type="button" class="main" id="ac-push"></button>' : '') + '<button type="button" id="ac-in">Bring in a backup</button><input type="file" id="ac-file" accept=".json,application/json" hidden><button type="button" id="ac-out">Sign out</button><button type="button" id="ac-x">Close</button></div>');
+    var d = sheet('<h2>Account</h2><p id="ac-who" class="dim"></p><p id="ac-msg" role="status"></p><div class="row">' + (offer ? '<button type="button" class="main" id="ac-push"></button>' : '') + '<button type="button" id="ac-in">Bring in a file</button><input type="file" id="ac-file" accept=".json,application/json" hidden><button type="button" id="ac-out">Sign out</button><button type="button" id="ac-x">Close</button></div>');
     $('ac-who').textContent = 'Signed in as ' + user.email; $('ac-msg').textContent = msg;
     $('ac-x').onclick = function () { d.close(); }; $('ac-out').onclick = forget;
     $('ac-in').onclick = function () { $('ac-file').click(); };
     $('ac-file').onchange = async function () {
       if (!this.files[0]) return; $('ac-in').disabled = true;
-      try { var n = await bringIn(await this.files[0].text()); $('ac-msg').textContent = n ? n + ' items added. Anything already here was left as it was.' : 'Everything in that file is already here.'; }
-      catch (e) { console.error(e); $('ac-msg').textContent = e.notBackup ? 'That file is not a hub backup.' : 'The backup was not fully added. Try again: items already added are skipped.'; }
+      try { var n = await bringIn(await this.files[0].text()); $('ac-msg').textContent = brought(n); }
+      catch (e) { console.error(e); $('ac-msg').textContent = e.notBackup ? 'That file is not a hub backup.' : 'The file was not fully loaded. Try again: what is already in is skipped.'; }
       this.value = ''; $('ac-in').disabled = false;
     };
     if (!offer) return;
@@ -136,7 +136,16 @@
     };
   }
 
+  function brought(r) {
+    var say = [], items = function (n) { return n + (n === 1 ? ' item ' : ' items '); };
+    if (r.added) say.push(items(r.added) + 'added.'); if (r.updated) say.push(items(r.updated) + 'updated.');
+    if (r.left.length) say.push('Left as they are, because they were changed or removed here: ' + r.left.join('; ') + '.');
+    else say.push(say.length ? 'Nothing else was changed.' : 'Everything in that file is already here.');
+    return say.join(' ');
+  }
   // Adds what a "Download a backup" file holds, never replacing what is here.
+  // A file may also carry updates: [{ collection, id, from, to }]. One is applied only
+  // while the item still reads as "from" says, so nothing edited here is overwritten.
   async function bringIn(text) {
     var names = ['tasks', 'dates', 'decisions', 'values', 'settings', 'checkins'], b, out = [], n = 0;
     try { b = JSON.parse(text); } catch (e) { b = null; }
@@ -145,7 +154,18 @@
     epoch++; pending++;
     try { for (var i = 0; i < out.length; i += 100) { var r = await sb.from('docs').upsert(out.slice(i, i + 100), { onConflict: 'owner,collection,id', ignoreDuplicates: true }).select('id'); if (r.error) throw r.error; n += r.data.length; } }
     finally { pending--; }
-    await load(); return n;
+    await load();
+    var res = { added: n, updated: 0, left: [] }, same = function (x, y) { return JSON.stringify(x == null || x === '' ? null : x) === JSON.stringify(y == null || y === '' ? null : y); };
+    for (const u of Array.isArray(b.updates) ? b.updates : []) {
+      const now = (rows[u.collection] || {})[u.id], fits = function (o) { return Object.keys(o).every(function (k) { return same(now[k], o[k]); }); };
+      if (!now) { res.left.push(u.to.title || u.from.title || u.id); continue; }
+      if (fits(u.to)) continue;
+      if (!Object.keys(u.from || {}).length || !fits(u.from)) { res.left.push(now.title || u.id); continue; }
+      const d = new Date(), day = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), part = Object.assign({}, u.to);
+      if (u.collection === 'values') Object.assign(part, { updatedAt: day, history: (now.history || []).concat({ at: now.updatedAt || day, title: now.title, body: now.body || '', status: now.status }) });
+      await doc(u.collection, u.id).update(part); res.updated++;
+    }
+    return res;
   }
 
   // ---- guidance
