@@ -1,8 +1,8 @@
 // Makes the hub installable, opens it offline, and shows reminders.
 // Files are fetched from the network first, so a new version appears on the next
 // open. Supabase requests are never cached here.
-var CACHE = 'life-hub-shell-v1';
-var SHELL = ['./', 'config.js', 'backend.js', 'vendor/supabase-2.119.2.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+var CACHE = 'life-hub-shell-v2';
+var SHELL = ['./', 'config.js', 'backend.js', 'parenting.js', 'vendor/supabase-2.119.2.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 // Other apps share this web origin, so only the hub's own old caches are removed.
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('life-hub-') === 0 && n !== CACHE; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); })); });

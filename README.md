@@ -1,6 +1,6 @@
 # Life operations hub
 
-A private planner that installs on a phone: today's to-dos and dates, plans, decisions, a weekly check-in and written values.
+A private planner that installs on a phone: today's to-dos and dates, plans, decisions, a weekly check-in, written values and a parenting section.
 
 The code holds no personal information. Everything entered in the hub is stored in Supabase behind a sign-in, and only logins listed in `life_hub.members` can read or write it.
 
@@ -22,6 +22,7 @@ Setup can be run again at any time, for example after adding a secret. It does n
 | Path | What it is |
 | --- | --- |
 | `site/` | The page, with no build step. `backend.js` connects it to Supabase; `sw.js` handles offline use and notifications |
+| `site/parenting.js` | The weekly parenting questions and starting topics |
 | `supabase/migrations/` | Tables and access rules, all in the `life_hub` schema |
 | `supabase/functions/hub-reminder` | Weekday reminder, sent at about 6:38 AM in each device's time zone |
 | `supabase/functions/hub-ask` | Passes guidance questions to Claude |
